@@ -13,6 +13,7 @@ if ($DevInstall -and $env:YOCROW_CHANNEL_URL) { $ChannelUrl = $env:YOCROW_CHANNE
 if ($DevInstall -and $env:YOCROW_DOWNLOAD_URL) { $DownloadUrl = $env:YOCROW_DOWNLOAD_URL }
 $InstallDir = if ($env:YOCROW_INSTALL_DIR) { $env:YOCROW_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Yocrow\bin' }
 $ArchivePrefix = 'yocrow-staging'
+$MinimumVersion = '1.1.0-staging.8'
 # Base64 SubjectPublicKeyInfo DER of the ECDSA P-256 key that signs checksums.txt.
 $ChecksumsPublicKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyD+nFkAMtSQJq6seRrWT/QBEnOYel27utmnqS5g7fHvm+xy7QgfTlRlBrCVcohbLux+w0CCApSkumHE430UQlw=='
 if ($DevInstall -and $env:YOCROW_CHECKSUMS_PUBLIC_KEY) { $ChecksumsPublicKey = $env:YOCROW_CHECKSUMS_PUBLIC_KEY }
@@ -87,6 +88,12 @@ function Get-VersionKey([string]$version) {
     $release = if ($Matches[4]) { 0 } else { 1 }
     $staging = if ($Matches[4]) { [long]$Matches[4] } else { 0 }
     return @([long]$Matches[1], [long]$Matches[2], [long]$Matches[3], $release, $staging)
+}
+$minimum = Get-VersionKey $MinimumVersion
+$candidate = Get-VersionKey $tag.Substring(1)
+for ($i = 0; $i -lt 5; $i++) {
+    if ($candidate[$i] -gt $minimum[$i]) { break }
+    if ($candidate[$i] -lt $minimum[$i]) { throw "$($tag.Substring(1)) is no longer available. The oldest supported version is $MinimumVersion" }
 }
 $installedExe = Join-Path $InstallDir 'yocrow.exe'
 if (-not $env:YOCROW_VERSION -and (Test-Path $installedExe -PathType Leaf)) {

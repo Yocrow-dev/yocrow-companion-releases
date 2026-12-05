@@ -6,6 +6,7 @@ set -eu
 CHANNEL_URL="https://get.yocrow.dev/staging"
 DOWNLOAD_URL="https://github.com/Yocrow-dev/yocrow-companion-releases/releases/download"
 ARCHIVE_PREFIX="yocrow-staging"
+MINIMUM_VERSION="1.1.0-staging.8"
 INSTALL_DIR="${YOCROW_INSTALL_DIR:-$HOME/.local/bin}"
 # Base64 SubjectPublicKeyInfo DER of the ECDSA P-256 key that signs checksums.txt.
 CHECKSUMS_PUBLIC_KEY="MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEyD+nFkAMtSQJq6seRrWT/QBEnOYel27utmnqS5g7fHvm+xy7QgfTlRlBrCVcohbLux+w0CCApSkumHE430UQlw=="
@@ -46,6 +47,10 @@ version_key() {
   printf '%s' "$1" | sed -E 's/^([0-9]+)\.([0-9]+)\.([0-9]+)(-staging\.([0-9]+))?$/\1 \2 \3 \5/' |
     awk '{ if ($4 == "") print $1, $2, $3, 1, 0; else print $1, $2, $3, 0, $4 }'
 }
+# older A B prints 1 when A ranks below B.
+older() { { version_key "$1"; version_key "$2"; } | awk 'NR == 1 { for (i = 1; i <= 5; i++) a[i] = $i + 0; next }
+  { for (i = 1; i <= 5; i++) { b = $i + 0; if (a[i] < b) { print 1; exit } if (a[i] > b) { print 0; exit } } print 0 }'; }
+[ "$(older "${tag#v}" "$MINIMUM_VERSION")" = 0 ] || fail "${tag#v} is no longer available. The oldest supported version is $MINIMUM_VERSION"
 if [ -z "${YOCROW_VERSION:-}" ] && [ -x "$INSTALL_DIR/yocrow" ]; then
   installed="$("$INSTALL_DIR/yocrow" version 2>/dev/null | head -n 1 | tr -d '\r' || true)"
   installed="${installed#v}"
